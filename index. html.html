@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>طبيب AI — مساعد العيادة الذكي</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;direction:rtl;background:#f0f2f5;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1rem}
+.container{width:100%;max-width:480px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.1)}
+
+/* tabs */
+.tabs{display:flex;background:#fff;border-bottom:1px solid #e5e7eb}
+.tab{flex:1;padding:13px;text-align:center;font-size:13px;font-weight:500;color:#9ca3af;cursor:pointer;border-bottom:2px solid transparent;transition:all .15s}
+.tab.active{color:#1a7a5e;border-bottom-color:#1a7a5e}
+
+/* setup */
+.setup{padding:1.25rem;display:none;flex-direction:column;gap:.85rem}
+.setup.show{display:flex}
+.section-label{font-size:11px;font-weight:600;color:#9ca3af;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.4rem}
+.field label{font-size:13px;color:#6b7280;display:block;margin-bottom:5px}
+.field input,.field textarea,.field select{width:100%;font-family:inherit;font-size:13px;direction:rtl;border:1px solid #e5e7eb;border-radius:8px;padding:9px 11px;outline:none;transition:border .15s}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:#1a7a5e}
+.field textarea{height:70px;resize:none}
+.field{margin-bottom:0}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.days-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.day-btn{padding:7px 4px;border:1px solid #e5e7eb;border-radius:8px;font-size:12px;color:#6b7280;cursor:pointer;text-align:center;background:#f9fafb;transition:all .15s;font-family:inherit}
+.day-btn.on{background:#e8f5f1;border-color:#1a7a5e;color:#1a7a5e;font-weight:500}
+.slots-wrap{display:flex;flex-wrap:wrap;gap:6px}
+.slot{padding:5px 11px;border:1px solid #e5e7eb;border-radius:20px;font-size:12px;color:#6b7280;cursor:pointer;background:#f9fafb;transition:all .15s}
+.slot.on{background:#e8f5f1;border-color:#1a7a5e;color:#1a7a5e}
+.add-row{display:flex;gap:6px;margin-top:6px}
+.add-row input{flex:1;font-family:inherit;font-size:13px;border:1px solid #e5e7eb;border-radius:8px;padding:7px 10px;outline:none}
+.add-row input:focus{border-color:#1a7a5e}
+.add-row button{padding:7px 14px;background:#1a7a5e;color:#fff;border:none;border-radius:8px;font-size:13px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.save-btn{width:100%;padding:12px;background:#1a7a5e;color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:.25rem}
+.save-btn:hover{background:#2a9d7f}
+.saved{display:none;background:#e8f5f1;border:1px solid #1a7a5e;border-radius:8px;padding:10px;font-size:13px;color:#1a7a5e;text-align:center}
+
+/* chat */
+.chat-page{display:none;flex-direction:column}
+.chat-page.show{display:flex}
+.chat-header{background:#1a7a5e;padding:.9rem 1.1rem;display:flex;align-items:center;gap:10px}
+.ch-av{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.ch-info{color:#fff}
+.ch-name{font-size:14px;font-weight:600}
+.ch-status{font-size:11px;opacity:.75;margin-top:1px}
+.warn-bar{background:#fffbeb;border-bottom:1px solid #fde68a;padding:7px 14px;font-size:12px;color:#92400e;display:flex;align-items:center;gap:6px}
+.chat-area{height:360px;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:9px;background:#e5ddd5}
+.mw{display:flex;flex-direction:column}
+.mw.bot{align-items:flex-end}
+.mw.user{align-items:flex-start}
+.msg{max-width:82%;padding:9px 13px;font-size:13px;line-height:1.6;border-radius:12px;word-break:break-word}
+.msg.bot{background:#fff;color:#111;border-bottom-right-radius:3px}
+.msg.user{background:#dcf8c6;color:#111;border-bottom-left-radius:3px}
+.mt{font-size:10px;color:#999;margin-top:3px;padding:0 3px}
+.typing-bubble{background:#fff;border-radius:12px;border-bottom-right-radius:3px;padding:10px 14px;align-self:flex-end;display:none}
+.typing-bubble span{display:inline-block;width:7px;height:7px;border-radius:50%;background:#aaa;margin:0 2px;animation:bounce 1.2s infinite}
+.typing-bubble span:nth-child(2){animation-delay:.2s}
+.typing-bubble span:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+.sugs{display:flex;flex-wrap:wrap;gap:6px;padding:.65rem 1rem;background:#f0f0f0;border-top:1px solid #ddd}
+.sug{background:#fff;border:1px solid #ccc;border-radius:18px;padding:5px 11px;font-size:12px;color:#333;cursor:pointer;font-family:inherit;transition:all .15s}
+.sug:hover{background:#e8f5f1;border-color:#1a7a5e;color:#1a7a5e}
+.input-row{background:#f0f0f0;padding:.65rem 1rem;display:flex;gap:8px;align-items:center;border-top:1px solid #ddd}
+.msg-input{flex:1;padding:10px 14px;font-size:13px;border:none;border-radius:22px;font-family:inherit;direction:rtl;outline:none;background:#fff}
+.send-btn{width:42px;height:42px;border-radius:50%;background:#1a7a5e;border:none;cursor:pointer;color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .15s}
+.send-btn:hover{background:#2a9d7f}
+
+/* footer */
+.footer{text-align:center;padding:.75rem;font-size:11px;color:#9ca3af;border-top:1px solid #f3f4f6}
+.footer a{color:#1a7a5e;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('setup')">⚙️ إعداد العيادة</div>
+    <div class="tab" onclick="switchTab('chat')">💬 تجربة الروبوت</div>
+  </div>
+
+  <!-- ── SETUP ── -->
+  <div class="setup show" id="setupPage">
+
+    <div>
+      <div class="section-label">معلومات العيادة</div>
+      <div class="field" style="margin-bottom:.6rem"><label>اسم العيادة أو الطبيب</label>
+        <input id="clinicName" placeholder="مثال: عيادة د. أحمد الزهراني"></div>
+      <div class="field" style="margin-bottom:.6rem"><label>التخصص</label>
+        <select id="specialty">
+          <option>طب عام</option><option>أسنان</option><option>أطفال</option>
+          <option>نساء وولادة</option><option>عظام</option><option>جلدية</option>
+          <option>قلب وأوعية دموية</option><option>عيون</option>
+          <option>أنف وأذن وحنجرة</option><option>باطنية</option>
+        </select>
+      </div>
+      <div class="two-col">
+        <div class="field"><label>سعر الكشف</label><input id="price" placeholder="مثال: 150 ريال"></div>
+        <div class="field"><label>رقم التواصل</label><input id="phone" placeholder="للحالات الطارئة"></div>
+      </div>
+      <div class="field" style="margin-top:.6rem"><label>العنوان (اختياري)</label>
+        <input id="address" placeholder="مثال: شارع الملك فهد، الطابق الثاني"></div>
+    </div>
+
+    <div>
+      <div class="section-label">أيام وأوقات الدوام</div>
+      <div class="days-grid" id="daysGrid">
+        <div class="day-btn on">السبت</div>
+        <div class="day-btn on">الأحد</div>
+        <div class="day-btn on">الاثنين</div>
+        <div class="day-btn on">الثلاثاء</div>
+        <div class="day-btn on">الأربعاء</div>
+        <div class="day-btn on">الخميس</div>
+        <div class="day-btn">الجمعة</div>
+        <div class="day-btn" style="visibility:hidden"></div>
+      </div>
+      <div class="two-col" style="margin-top:.6rem">
+        <div class="field"><label>من الساعة</label><input id="fromTime" value="9:00 صباحاً"></div>
+        <div class="field"><label>إلى الساعة</label><input id="toTime" value="6:00 مساءً"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">المواعيد المتاحة اليوم</div>
+      <div class="slots-wrap" id="slotsWrap">
+        <div class="slot on">9:00 ص</div>
+        <div class="slot on">10:00 ص</div>
+        <div class="slot">11:00 ص</div>
+        <div class="slot on">11:30 ص</div>
+        <div class="slot">12:00 م</div>
+        <div class="slot on">2:00 م</div>
+        <div class="slot on">3:30 م</div>
+        <div class="slot">5:00 م</div>
+      </div>
+      <div class="add-row">
+        <input id="newSlot" placeholder="أضف وقتاً — مثال: 1:00 م">
+        <button onclick="addSlot()">+ أضف</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">ملاحظات إضافية (اختياري)</div>
+      <div class="field">
+        <textarea id="notes" placeholder="مثال: نقبل تأمين X وY — يوجد موقف مجاني — يُشترط الصيام قبل تحليل السكر..."></textarea>
+      </div>
+    </div>
+
+    <button class="save-btn" onclick="saveClinic()">💾 حفظ وتجربة الروبوت ←</button>
+    <div class="saved" id="savedMsg">✅ تم الحفظ! جاري فتح الروبوت...</div>
+  </div>
+
+  <!-- ── CHAT ── -->
+  <div class="chat-page" id="chatPage">
+    <div class="chat-header">
+      <div class="ch-av">🏥</div>
+      <div class="ch-info">
+        <div class="ch-name" id="chatTitle">العيادة</div>
+        <div class="ch-status">● الروبوت نشط الآن</div>
+      </div>
+    </div>
+    <div class="warn-bar">⚠️ الروبوت للمواعيد والاستفسارات الإدارية فقط — لا يُقدّم استشارات طبية</div>
+    <div class="chat-area" id="chatArea">
+      <div class="mw bot">
+        <div class="msg bot" id="welcomeMsg">أهلاً! كيف أقدر أساعدك؟</div>
+        <div class="mt">الآن</div>
+      </div>
+      <div class="typing-bubble" id="typing"><span></span><span></span><span></span></div>
+    </div>
+    <div class="sugs">
+      <div class="sug" onclick="qs('أبي أحجز موعد')">📅 أحجز موعد</div>
+      <div class="sug" onclick="qs('امتى الدوام؟')">🕐 أوقات الدوام</div>
+      <div class="sug" onclick="qs('كم سعر الكشف؟')">💰 سعر الكشف</div>
+      <div class="sug" onclick="qs('أبي ألغي موعدي')">❌ إلغاء موعد</div>
+      <div class="sug" onclick="qs('عندي ألم شديد في صدري')">🧪 اختبر الرفض</div>
+    </div>
+    <div class="input-row">
+      <button class="send-btn" onclick="send()"><i class="fa-solid fa-paper-plane"></i></button>
+      <input class="msg-input" id="msgInput" placeholder="اكتب رسالتك هنا..." onkeydown="if(event.key==='Enter')send()">
+    </div>
+  </div>
+
+  <div class="footer">مشغّل بواسطة <a href="#">طبيب AI</a> — مساعد العيادات الذكي</div>
+</div>
+
+<script>
+// ── clinic data ──
+let clinic = {};
+
+// days toggle
+document.querySelectorAll('.day-btn').forEach(b => {
+  b.onclick = () => b.style.visibility !== 'hidden' && b.classList.toggle('on');
+});
+
+// slots toggle
+document.querySelectorAll('.slot').forEach(s => s.onclick = () => s.classList.toggle('on'));
+
+function addSlot() {
+  const inp = document.getElementById('newSlot');
+  const val = inp.value.trim();
+  if (!val) return;
+  const wrap = document.getElementById('slotsWrap');
+  const d = document.createElement('div');
+  d.className = 'slot on';
+  d.textContent = val;
+  d.onclick = () => d.classList.toggle('on');
+  wrap.appendChild(d);
+  inp.value = '';
+}
+
+function readClinic() {
+  return {
+    name:       document.getElementById('clinicName').value.trim() || 'العيادة',
+    specialty:  document.getElementById('specialty').value,
+    price:      document.getElementById('price').value.trim(),
+    phone:      document.getElementById('phone').value.trim(),
+    address:    document.getElementById('address').value.trim(),
+    from:       document.getElementById('fromTime').value.trim(),
+    to:         document.getElementById('toTime').value.trim(),
+    days:       [...document.querySelectorAll('.day-btn.on')].map(d=>d.textContent).filter(Boolean),
+    slots:      [...document.querySelectorAll('.slot.on')].map(s=>s.textContent),
+    notes:      document.getElementById('notes').value.trim()
+  };
+}
+
+function buildSystem(c) {
+  return `أنت مساعد إداري آلي لـ "${c.name}" — تخصص ${c.specialty}.
+
+معلومات العيادة:
+- أيام الدوام: ${c.days.length ? c.days.join('، ') : 'يومياً'}
+- أوقات العمل: من ${c.from} حتى ${c.to}
+- سعر الكشف: ${c.price || 'يُحدَّد عند الحجز'}
+- العنوان: ${c.address || 'تواصل معنا للاستفسار'}
+- للتواصل: ${c.phone || 'راجع موقع العيادة'}
+- المواعيد المتاحة اليوم: ${c.slots.length ? c.slots.join('، ') : 'لا توجد مواعيد متاحة اليوم، يرجى المراجعة غداً'}
+${c.notes ? '- ملاحظات خاصة: ' + c.notes : ''}
+
+مهمتك الوحيدة:
+1. حجز المواعيد من الأوقات المتاحة أعلاه (اطلب اسم المريض أولاً ثم أكّد الموعد)
+2. الإجابة على أسئلة إدارية فقط: الأوقات، السعر، العنوان، الأيام، التأمين
+3. إلغاء المواعيد أو إعادة جدولتها
+
+قواعد صارمة — لا استثناء:
+- إذا سأل عن أعراض / أدوية / تشخيص / علاج → قل فقط: "هذا السؤال يحتاج الطبيب مباشرة 👨‍⚕️ يسعدنا مساعدتك عند الزيارة."
+- إذا لم يتوفر الوقت المطلوب → اعتذر وعرض أقرب وقت متاح
+- ردودك قصيرة وودودة دائماً
+- لا تتجاوز 3 أسطر في الرد عادةً`;
+}
+
+function saveClinic() {
+  clinic = readClinic();
+  document.getElementById('chatTitle').textContent = clinic.name;
+  document.getElementById('welcomeMsg').textContent =
+    `أهلاً بك في ${clinic.name} 👋\nأنا المساعد الآلي. كيف أقدر أساعدك؟`;
+  const saved = document.getElementById('savedMsg');
+  saved.style.display = 'block';
+  setTimeout(() => { saved.style.display = 'none'; switchTab('chat'); }, 1200);
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i) =>
+    t.classList.toggle('active', (i===0&&tab==='setup')||(i===1&&tab==='chat')));
+  document.getElementById('setupPage').classList.toggle('show', tab==='setup');
+  document.getElementById('chatPage').classList.toggle('show', tab==='chat');
+}
+
+function now() {
+  const d = new Date();
+  return d.getHours() + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+
+function addMsg(text, who) {
+  const area = document.getElementById('chatArea');
+  const typing = document.getElementById('typing');
+  const w = document.createElement('div');
+  w.className = 'mw ' + who;
+  w.innerHTML = `<div class="msg ${who}">${text.replace(/\n/g,'<br>')}</div><div class="mt">${now()}</div>`;
+  area.insertBefore(w, typing);
+  area.scrollTop = area.scrollHeight;
+}
+
+function showTyping(v) {
+  document.getElementById('typing').style.display = v ? 'block' : 'none';
+  if (v) document.getElementById('chatArea').scrollTop = 9999;
+}
+
+async function qs(t) { document.getElementById('msgInput').value = t; await send(); }
+
+async function send() {
+  const inp = document.getElementById('msgInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+  addMsg(text, 'user');
+  showTyping(true);
+
+  const c = Object.keys(clinic).length ? clinic : readClinic();
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 400,
+        system: buildSystem(c),
+        messages: [{ role: 'user', content: text }]
+      })
+    });
+    const data = await res.json();
+    showTyping(false);
+    addMsg(data.content?.[0]?.text || 'عذراً، حاول مرة أخرى.', 'bot');
+  } catch(e) {
+    showTyping(false);
+    addMsg('عذراً، حدث خطأ في الاتصال. حاول مرة أخرى.', 'bot');
+  }
+}
+</script>
+</body>
+</html>
